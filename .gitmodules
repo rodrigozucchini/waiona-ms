@@ -1,0 +1,9 @@
+[submodule "waiona-auth-ms"]
+	path = waiona-auth-ms
+	url = git@github.com:rodrigozucchini/waiona-auth-ms.git
+[submodule "waiona-notification-ms"]
+	path = waiona-notification-ms
+	url = git@github.com:rodrigozucchini/waiona-notification-ms.git
+[submodule "waiona-api-gateway"]
+	path = waiona-api-gateway
+	url = git@github.com:rodrigozucchini/waiona-api-gateway.git

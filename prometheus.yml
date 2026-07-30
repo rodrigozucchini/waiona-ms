@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'api-gateway'
+    static_configs:
+      - targets: ['api-gateway:3000']
+
+  - job_name: 'auth-ms'
+    static_configs:
+      - targets: ['auth-ms:3002']
+
+  - job_name: 'notification-ms'
+    static_configs:
+      - targets: ['notification-ms:3001']

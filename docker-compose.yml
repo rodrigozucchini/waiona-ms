@@ -1,0 +1,86 @@
+services:
+  nats:
+    image: nats:2-alpine
+    ports:
+      - "8222:8222"
+
+  # ---------- Auth ----------
+  auth-postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=waiona_auth
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql/data
+
+  auth-ms:
+    build:
+      context: ./waiona-auth-ms
+      target: production
+    environment:
+      - NATS_SERVERS=nats://nats:4222
+      - POSTGRES_HOST=auth-postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=waiona_auth
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - JWT_SECRET=${JWT_SECRET}
+      - SUPERADMIN_EMAIL=${SUPERADMIN_EMAIL}
+      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD}
+    depends_on:
+      - nats
+      - auth-postgres
+
+  # ---------- Notifications ----------
+  notification-redis:
+    image: redis:7-alpine
+
+  notification-ms:
+    build:
+      context: ./waiona-notification-ms
+      target: production
+    environment:
+      - NATS_SERVERS=nats://nats:4222
+      - REDIS_HOST=notification-redis
+      - REDIS_PORT=6379
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - MAIL_FROM=${MAIL_FROM}
+      - FRONTEND_URL=${FRONTEND_URL}
+    depends_on:
+      - nats
+      - notification-redis
+
+  # ---------- Gateway (unico que sale al host) ----------
+  api-gateway:
+    build:
+      context: ./waiona-api-gateway
+      target: production
+    environment:
+      - NATS_SERVERS=nats://nats:4222
+    ports:
+      - "3000:3000"
+    depends_on:
+      - nats
+      - auth-ms
+      - notification-ms
+
+  # ---------- Observabilidad ----------
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  auth_postgres_data:
