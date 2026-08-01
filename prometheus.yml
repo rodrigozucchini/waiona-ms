@@ -13,3 +13,7 @@ scrape_configs:
   - job_name: 'notification-ms'
     static_configs:
       - targets: ['notification-ms:3001']
+
+  - job_name: 'products-ms'
+    static_configs:
+      - targets: ['products-ms:3004']
