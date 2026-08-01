@@ -51,6 +51,31 @@ services:
       - nats
       - notification-redis
 
+  # ---------- Catalog ----------
+  products-postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=waiona_products
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - products_postgres_data:/var/lib/postgresql/data
+
+  products-ms:
+    build:
+      context: ./waiona-products-ms
+      target: production
+    environment:
+      - NATS_SERVERS=nats://nats:4222
+      - POSTGRES_HOST=products-postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=waiona_products
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    depends_on:
+      - nats
+      - products-postgres
+
   # ---------- Gateway (unico que sale al host) ----------
   api-gateway:
     build:
@@ -64,6 +89,7 @@ services:
       - nats
       - auth-ms
       - notification-ms
+      - products-ms
 
   # ---------- Observabilidad ----------
   prometheus:
@@ -84,3 +110,4 @@ services:
 
 volumes:
   auth_postgres_data:
+  products_postgres_data:

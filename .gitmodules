@@ -7,3 +7,6 @@
 [submodule "waiona-api-gateway"]
 	path = waiona-api-gateway
 	url = git@github.com:rodrigozucchini/waiona-api-gateway.git
+[submodule "waiona-products-ms"]
+	path = waiona-products-ms
+	url = git@github.com:rodrigozucchini/waiona-products-ms.git
