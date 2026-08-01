@@ -1,6 +1,11 @@
 services:
   nats:
     image: nats:2-alpine
+    command:
+      - "--config"
+      - "/etc/nats/nats-server.conf"
+    volumes:
+      - ./nats/nats-server.conf:/etc/nats/nats-server.conf:ro
     ports:
       - "8222:8222"
 
@@ -72,6 +77,9 @@ services:
       - POSTGRES_DB=waiona_products
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
     depends_on:
       - nats
       - products-postgres
