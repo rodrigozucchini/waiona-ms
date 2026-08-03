@@ -67,13 +67,13 @@
     },
     {
       "id": 7,
-      "title": "Products: mensajes NATS por pattern/status",
+      "title": "Products: mensajes gRPC por pattern/status",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "sum(rate(nats_messages_total{job=\"products-ms\"}[1m])) by (pattern, status)",
+          "expr": "sum(rate(grpc_messages_total{job=\"products-ms\"}[1m])) by (pattern, status)",
           "legendFormat": "{{pattern}} ({{status}})",
           "refId": "A"
         }
@@ -81,14 +81,14 @@
     },
     {
       "id": 8,
-      "title": "Products: latencia NATS p95 por pattern",
+      "title": "Products: latencia gRPC p95 por pattern",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum(rate(nats_message_duration_seconds_bucket{job=\"products-ms\"}[5m])) by (le, pattern))",
+          "expr": "histogram_quantile(0.95, sum(rate(grpc_message_duration_seconds_bucket{job=\"products-ms\"}[5m])) by (le, pattern))",
           "legendFormat": "{{pattern}}",
           "refId": "A"
         }

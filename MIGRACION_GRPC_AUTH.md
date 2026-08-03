@@ -83,6 +83,16 @@ No hay tests automatizados end-to-end para estos endpoints (tampoco los había a
 
 ---
 
-## 5. Cómo replicarlo en `products-ms`
+## 5. `products-ms` — hecho (2026-08-03)
 
-`products-ms` está en la misma situación que estaba `auth-ms`: ~30 `@MessagePattern` (`products.*`, `taxes.*`, `discounts.*`, `combo-images.*`, etc.), todos RPC. Por el mismo criterio, el módulo entero es candidato a migrar a gRPC — no tiene ningún evento real que deba quedarse en NATS. El proceso es el mismo: un `.proto` por controller (o uno solo grande), `@GrpcMethod` en vez de `@MessagePattern`, el mismo `GrpcExceptionFilter` (se puede extraer a un paquete compartido si se migra un segundo servicio — ya deja de ser prematuro), y ojo con `keepCase: true` desde el principio para no repetir el bug de esta migración.
+Se replicó el mismo patrón en `products-ms`: 64 `@MessagePattern` repartidos en 13 controllers (`products.*`, `categories.*`, `combos.*`, `taxes.*`, `product-taxes.*`, `product-pricing.*`, `combo-pricing.*`, `pricing.calculate.*`, `discounts.*`, `discount-product-targets.*`, `discount-combo-targets.*`, `product-images.*`, `combo-images.*`) migrados a un único `ProductsService` gRPC (`src/proto/products.proto`). A diferencia de `auth-ms`, `products-ms` no tenía ningún evento real (cero `.emit()` en todo el servicio) — la migración es limpia, sin transporte híbrido: `NATS_SERVERS` desaparece del todo de este servicio y de `api-gateway`.
+
+Lo nuevo que no había aparecido en la migración de `auth-ms`:
+
+- **Paginación:** proto3 no tiene genéricos, así que `PaginatedResponseDto<T>` se tradujo a un mensaje `Paginated<Recurso>` por cada recurso (`PaginatedProducts`, `PaginatedCategories`, etc.).
+- **Presencia en campos `repeated`:** un `repeated` de proto3 no distingue "no lo mandé" de "mandé lista vacía" — ambos decodifican como `[]`. Esto rompía el `@ArrayMinSize(1)` de `UpdateComboDto.items` en cada update de combo que no tocaba los items. Se resolvió envolviendo `items` en un mensaje (`ComboItemsWrapper`), que sí tiene presencia real — wrapper ausente = "no tocar items". El controller de `products-ms` valida el DTO a mano en ese único endpoint porque el wrapping saca el campo del alcance del `ValidationPipe` automático.
+- **Imágenes:** el upload pasó de `buffer: string` en base64 a `bytes` nativo de proto3 — simplifica código en los dos lados (nadie hace `Buffer.from(..., 'base64')` ni `.toString('base64')`) y evita el ~33% de overhead de base64.
+- **`categories.findTree`:** único RPC sin request real (`Empty {}`) con respuesta recursiva (`CategoryTreeNode` se referencia a sí mismo — proto lo soporta directo).
+- El `GrpcExceptionFilter` se copió tal cual a `products-ms` (mismo diseño `"status|message"` en `details`) — con dos servicios usando el mismo patrón, extraerlo a un paquete compartido ya deja de ser prematuro, pero no se hizo en este alcance.
+
+Con esto, `NATS_SERVERS` deja de tener un solo consumidor de tipo RPC en todo `waiona-ms`. El único uso de NATS que sobrevive en el sistema es `auth-ms → notification-ms`, el evento fire-and-forget que nunca se tocó — es, apropiadamente, el único caso para el que NATS seguía siendo la herramienta correcta.

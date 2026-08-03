@@ -3,6 +3,8 @@
 **Fecha:** 2026-07-30
 **Alcance:** los 3 microservicios (`waiona-auth-ms`, `waiona-notification-ms`, `waiona-api-gateway`) + el launcher (`waiona-ms`, este repo) que los orquesta con Docker Compose, NATS compartido, y observabilidad (Prometheus + Grafana).
 
+> **Desactualizado (2026-08-03):** este documento describe el sistema como era antes de las migraciones a gRPC. Hoy `gateway ↔ auth-ms` y `gateway ↔ products-ms` (agregado después de esta fecha, tampoco cubierto acá) usan **gRPC**, no NATS — NATS sobrevive únicamente para el evento fire-and-forget `auth-ms → notification-ms`. Ver `MIGRACION_GRPC_AUTH.md` para el estado actual, el porqué del cambio, y el diseño. El resto de este documento (arquitectura de servicios, base de datos, ejemplo de flujo de registro) sigue siendo válido salvo donde dice "NATS" en el tramo `gateway → auth-ms`.
+
 Este documento es el mapa completo del sistema tal como está hoy — arquitectura, cómo se comunican los servicios entre sí, cada uno en detalle, y un ejemplo real de punta a punta con los payloads exactos que viajan en cada paso.
 
 ---
