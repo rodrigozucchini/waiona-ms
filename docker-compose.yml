@@ -1,6 +1,11 @@
 services:
   nats:
     image: nats:2-alpine
+    command:
+      - "--config"
+      - "/etc/nats/nats-server.conf"
+    volumes:
+      - ./nats/nats-server.conf:/etc/nats/nats-server.conf:ro
     ports:
       - "8222:8222"
 
@@ -20,6 +25,7 @@ services:
       target: production
     environment:
       - NATS_SERVERS=nats://nats:4222
+      - AUTH_GRPC_URL=0.0.0.0:50051
       - POSTGRES_HOST=auth-postgres
       - POSTGRES_PORT=5432
       - POSTGRES_DB=waiona_auth
@@ -66,14 +72,16 @@ services:
       context: ./waiona-products-ms
       target: production
     environment:
-      - NATS_SERVERS=nats://nats:4222
+      - PRODUCTS_GRPC_URL=0.0.0.0:50052
       - POSTGRES_HOST=products-postgres
       - POSTGRES_PORT=5432
       - POSTGRES_DB=waiona_products
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
     depends_on:
-      - nats
       - products-postgres
 
   # ---------- Gateway (unico que sale al host) ----------
@@ -82,11 +90,11 @@ services:
       context: ./waiona-api-gateway
       target: production
     environment:
-      - NATS_SERVERS=nats://nats:4222
+      - AUTH_GRPC_URL=auth-ms:50051
+      - PRODUCTS_GRPC_URL=products-ms:50052
     ports:
       - "3000:3000"
     depends_on:
-      - nats
       - auth-ms
       - notification-ms
       - products-ms
