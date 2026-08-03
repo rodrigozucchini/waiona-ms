@@ -25,6 +25,7 @@ services:
       target: production
     environment:
       - NATS_SERVERS=nats://nats:4222
+      - AUTH_GRPC_URL=0.0.0.0:50051
       - POSTGRES_HOST=auth-postgres
       - POSTGRES_PORT=5432
       - POSTGRES_DB=waiona_auth
@@ -91,6 +92,7 @@ services:
       target: production
     environment:
       - NATS_SERVERS=nats://nats:4222
+      - AUTH_GRPC_URL=auth-ms:50051
     ports:
       - "3000:3000"
     depends_on:
